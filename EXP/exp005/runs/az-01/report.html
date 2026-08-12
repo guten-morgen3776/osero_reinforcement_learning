@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学習レポート exp005 — az-01</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #fcfcfb; --surface-2: #ffffff;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #78776f;
+    --line-soft: #e4e3de;
+    --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1: #1a1a19; --surface-2: #232322;
+      --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #97968c;
+      --line-soft: #35352f;
+      --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1: #1a1a19; --surface-2: #232322;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #97968c;
+    --line-soft: #35352f;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-1); }
+  .viz-root {
+    background: var(--surface-1); color: var(--text-primary); min-height: 100vh; padding: 28px 24px 48px;
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 0 0 4px; font-weight: 600; }
+  .meta { color: var(--text-secondary); font-size: 13px; margin-bottom: 20px; }
+  .card { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 14px 12px; }
+  .tiles { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tile { flex: 1 1 150px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px 14px; }
+  .tile-label { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .tile-value { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .tile-value span { font-size: 15px; color: var(--text-secondary); margin-left: 2px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 2px 0 0 52px; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+  .chart { width: 100%; height: auto; display: block; overflow: visible; }
+  .grid { stroke: var(--line-soft); stroke-width: 1; }
+  .axis { stroke: var(--line-soft); stroke-width: 1; }
+  .tick { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart-title { fill: var(--text-secondary); font-size: 12px; }
+  .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .marker { stroke: var(--surface-2); stroke-width: 2; }
+  .direct-label { font-size: 11px; font-weight: 600; }
+  .reference { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: .6; }
+  .reference-label { fill: var(--text-muted); font-size: 11px; }
+  .crosshair { stroke: var(--text-muted); stroke-width: 1; opacity: 0; }
+  .crosshair.on { opacity: .5; }
+  .tooltip {
+    position: fixed; pointer-events: none; display: none; z-index: 10;
+    background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 8px;
+    padding: 7px 10px; font-size: 12px; color: var(--text-primary);
+    box-shadow: 0 4px 14px rgba(0,0,0,.18); white-space: nowrap;
+  }
+  .tooltip b { font-weight: 600; }
+  .tooltip .row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .tooltip .val { margin-left: auto; font-variant-numeric: tabular-nums; }
+  details { margin-top: 18px; }
+  summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+  table { border-collapse: collapse; margin-top: 10px; font-size: 12px; font-variant-numeric: tabular-nums; width: 100%; }
+  th, td { border-bottom: 1px solid var(--line-soft); padding: 5px 8px; text-align: right; }
+  th { color: var(--text-secondary); font-weight: 500; }
+  th:first-child, td:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <h1>exp005 — az-01</h1>
+  <div class="meta">48局/iter · 200iter · lr 0.002 · 32ch×3層 · entropy None · seed 0 · 総対局 9600局 · 28.7分</div>
+
+  <div class="tiles"><div class="tile"><div class="tile-label"><span class="swatch" style="background:var(--series-1)"></span>vs random</div><div class="tile-value">100<span>%</span></div></div><div class="tile"><div class="tile-label"><span class="swatch" style="background:var(--series-2)"></span>vs greedy</div><div class="tile-value">82<span>%</span></div></div><div class="tile"><div class="tile-label"><span class="swatch" style="background:var(--series-3)"></span>vs positional</div><div class="tile-value">70<span>%</span></div></div><div class="tile"><div class="tile-label"><span class="swatch" style="background:var(--series-4)"></span>vs minimax2</div><div class="tile-value">70<span>%</span></div></div></div>
+
+  <div class="card">
+    <svg id="wins" class="chart" viewBox="0 0 760 320" role="img" aria-label="ベンチマークとの勝率（引き分けは0.5勝）" preserveAspectRatio="xMidYMid meet">
+<line class="grid" x1="52" y1="286.0" x2="682" y2="286.0"/>
+<text class="tick" x="44" y="290.0" text-anchor="end">0%</text>
+<line class="grid" x1="52" y1="219.0" x2="682" y2="219.0"/>
+<text class="tick" x="44" y="223.0" text-anchor="end">25%</text>
+<line class="grid" x1="52" y1="152.0" x2="682" y2="152.0"/>
+<text class="tick" x="44" y="156.0" text-anchor="end">50%</text>
+<line class="grid" x1="52" y1="85.0" x2="682" y2="85.0"/>
+<text class="tick" x="44" y="89.0" text-anchor="end">75%</text>
+<line class="grid" x1="52" y1="18.0" x2="682" y2="18.0"/>
+<text class="tick" x="44" y="22.0" text-anchor="end">100%</text>
+<text class="tick" x="52.0" y="306" text-anchor="middle">10</text>
+<text class="tick" x="209.5" y="306" text-anchor="middle">58</text>
+<text class="tick" x="367.0" y="306" text-anchor="middle">105</text>
+<text class="tick" x="524.5" y="306" text-anchor="middle">152</text>
+<text class="tick" x="682.0" y="306" text-anchor="middle">200</text>
+<line class="axis" x1="52" y1="286" x2="682" y2="286"/>
+<line class="reference" x1="52" y1="152.0" x2="682" y2="152.0"/>
+<text class="reference-label" x="688" y="156.0">互角</text>
+<path class="line" d="M52.0 85.0 L85.2 48.2 L118.3 34.8 L151.5 31.4 L184.6 41.5 L217.8 18.0 L250.9 31.4 L284.1 31.4 L317.3 24.7 L350.4 31.4 L383.6 24.7 L416.7 38.1 L449.9 24.7 L483.1 18.0 L516.2 38.1 L549.4 24.7 L582.5 28.0 L615.7 24.7 L648.8 24.7 L682.0 18.0" stroke="var(--series-1)"/>
+<circle class="marker" cx="52.0" cy="85.0" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="85.2" cy="48.2" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="118.3" cy="34.8" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="151.5" cy="31.4" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="184.6" cy="41.5" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="217.8" cy="18.0" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="250.9" cy="31.4" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="284.1" cy="31.4" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="317.3" cy="24.7" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="350.4" cy="31.4" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="383.6" cy="24.7" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="416.7" cy="38.1" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="449.9" cy="24.7" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="483.1" cy="18.0" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="516.2" cy="38.1" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="549.4" cy="24.7" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="582.5" cy="28.0" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="615.7" cy="24.7" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="648.8" cy="24.7" r="4" fill="var(--series-1)"/>
+<circle class="marker" cx="682.0" cy="18.0" r="4" fill="var(--series-1)"/>
+<text class="direct-label" x="691.0" y="22.0" fill="var(--series-1)">random 100%</text>
+<path class="line" d="M52.0 88.3 L85.2 51.5 L118.3 31.4 L151.5 31.4 L184.6 31.4 L217.8 58.2 L250.9 24.7 L284.1 78.3 L317.3 38.1 L350.4 58.2 L383.6 58.2 L416.7 58.2 L449.9 58.2 L483.1 98.4 L516.2 64.9 L549.4 38.1 L582.5 91.7 L615.7 91.7 L648.8 95.0 L682.0 64.9" stroke="var(--series-2)"/>
+<circle class="marker" cx="52.0" cy="88.3" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="85.2" cy="51.5" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="118.3" cy="31.4" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="151.5" cy="31.4" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="184.6" cy="31.4" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="217.8" cy="58.2" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="250.9" cy="24.7" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="284.1" cy="78.3" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="317.3" cy="38.1" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="350.4" cy="58.2" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="383.6" cy="58.2" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="416.7" cy="58.2" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="449.9" cy="58.2" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="483.1" cy="98.4" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="516.2" cy="64.9" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="549.4" cy="38.1" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="582.5" cy="91.7" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="615.7" cy="91.7" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="648.8" cy="95.0" r="4" fill="var(--series-2)"/>
+<circle class="marker" cx="682.0" cy="64.9" r="4" fill="var(--series-2)"/>
+<text class="direct-label" x="691.0" y="68.9" fill="var(--series-2)">greedy 82%</text>
+<path class="line" d="M52.0 272.6 L85.2 255.8 L118.3 188.8 L151.5 148.7 L184.6 158.7 L217.8 148.7 L250.9 198.9 L284.1 141.9 L317.3 118.5 L350.4 148.7 L383.6 135.2 L416.7 138.6 L449.9 118.5 L483.1 138.6 L516.2 121.8 L549.4 141.9 L582.5 138.6 L615.7 105.1 L648.8 168.8 L682.0 98.4" stroke="var(--series-3)"/>
+<circle class="marker" cx="52.0" cy="272.6" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="85.2" cy="255.8" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="118.3" cy="188.8" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="151.5" cy="148.7" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="184.6" cy="158.7" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="217.8" cy="148.7" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="250.9" cy="198.9" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="284.1" cy="141.9" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="317.3" cy="118.5" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="350.4" cy="148.7" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="383.6" cy="135.2" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="416.7" cy="138.6" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="449.9" cy="118.5" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="483.1" cy="138.6" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="516.2" cy="121.8" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="549.4" cy="141.9" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="582.5" cy="138.6" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="615.7" cy="105.1" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="648.8" cy="168.8" r="4" fill="var(--series-3)"/>
+<circle class="marker" cx="682.0" cy="98.4" r="4" fill="var(--series-3)"/>
+<text class="direct-label" x="691.0" y="102.4" fill="var(--series-3)">positional 70%</text>
+<path class="line" d="M52.0 265.9 L85.2 282.7 L118.3 125.2 L151.5 252.5 L184.6 138.6 L217.8 145.3 L250.9 64.9 L284.1 205.6 L317.3 118.5 L350.4 111.8 L383.6 155.3 L416.7 145.3 L449.9 172.1 L483.1 168.8 L516.2 91.7 L549.4 111.8 L582.5 155.3 L615.7 145.3 L648.8 135.2 L682.0 98.4" stroke="var(--series-4)"/>
+<circle class="marker" cx="52.0" cy="265.9" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="85.2" cy="282.7" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="118.3" cy="125.2" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="151.5" cy="252.5" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="184.6" cy="138.6" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="217.8" cy="145.3" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="250.9" cy="64.9" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="284.1" cy="205.6" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="317.3" cy="118.5" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="350.4" cy="111.8" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="383.6" cy="155.3" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="416.7" cy="145.3" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="449.9" cy="172.1" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="483.1" cy="168.8" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="516.2" cy="91.7" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="549.4" cy="111.8" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="582.5" cy="155.3" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="615.7" cy="145.3" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="648.8" cy="135.2" r="4" fill="var(--series-4)"/>
+<circle class="marker" cx="682.0" cy="98.4" r="4" fill="var(--series-4)"/>
+<text class="direct-label" x="691.0" y="102.4" fill="var(--series-4)">minimax2 70%</text>
+<line class="crosshair" id="wins-cross" x1="0" y1="18" x2="0" y2="286"/>
+<g id="wins-dots"></g>
+<rect class="hit" x="52" y="18" width="630" height="268" fill="transparent"/>
+<text class="chart-title" x="52" y="12">ベンチマークとの勝率（引き分けは0.5勝）</text>
+</svg>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="grid-2"><div class="card small"><svg id="entropy" class="chart" viewBox="0 0 380 190" role="img" aria-label="方策のエントロピー" preserveAspectRatio="xMidYMid meet">
+<line class="grid" x1="52" y1="156.0" x2="302" y2="156.0"/>
+<text class="tick" x="44" y="160.0" text-anchor="end">1.05</text>
+<line class="grid" x1="52" y1="121.5" x2="302" y2="121.5"/>
+<text class="tick" x="44" y="125.5" text-anchor="end">1.29</text>
+<line class="grid" x1="52" y1="87.0" x2="302" y2="87.0"/>
+<text class="tick" x="44" y="91.0" text-anchor="end">1.54</text>
+<line class="grid" x1="52" y1="52.5" x2="302" y2="52.5"/>
+<text class="tick" x="44" y="56.5" text-anchor="end">1.79</text>
+<line class="grid" x1="52" y1="18.0" x2="302" y2="18.0"/>
+<text class="tick" x="44" y="22.0" text-anchor="end">2.03</text>
+<text class="tick" x="52.0" y="176" text-anchor="middle">1</text>
+<text class="tick" x="114.5" y="176" text-anchor="middle">51</text>
+<text class="tick" x="177.0" y="176" text-anchor="middle">100</text>
+<text class="tick" x="239.5" y="176" text-anchor="middle">150</text>
+<text class="tick" x="302.0" y="176" text-anchor="middle">200</text>
+<line class="axis" x1="52" y1="156" x2="302" y2="156"/>
+<path class="line" d="M52.0 31.4 L53.3 35.0 L54.5 36.0 L55.8 38.6 L57.0 39.7 L58.3 42.9 L59.5 45.5 L60.8 43.7 L62.1 43.7 L63.3 43.2 L64.6 44.3 L65.8 45.7 L67.1 44.7 L68.3 45.3 L69.6 44.1 L70.8 46.5 L72.1 46.7 L73.4 44.4 L74.6 46.1 L75.9 47.3 L77.1 46.2 L78.4 48.9 L79.6 47.6 L80.9 47.9 L82.2 47.8 L83.4 48.0 L84.7 48.3 L85.9 49.7 L87.2 48.9 L88.4 51.8 L89.7 49.2 L90.9 51.2 L92.2 51.9 L93.5 51.4 L94.7 51.7 L96.0 51.6 L97.2 55.7 L98.5 56.2 L99.7 57.1 L101.0 56.6 L102.3 54.6 L103.5 57.6 L104.8 58.4 L106.0 58.6 L107.3 60.4 L108.5 61.3 L109.8 63.6 L111.0 62.7 L112.3 62.9 L113.6 64.0 L114.8 64.2 L116.1 63.9 L117.3 65.3 L118.6 67.1 L119.8 66.7 L121.1 66.8 L122.4 69.3 L123.6 67.8 L124.9 70.1 L126.1 70.3 L127.4 70.3 L128.6 71.9 L129.9 70.9 L131.1 74.1 L132.4 73.8 L133.7 75.3 L134.9 74.8 L136.2 79.0 L137.4 75.4 L138.7 79.5 L139.9 78.5 L141.2 80.1 L142.5 79.1 L143.7 81.1 L145.0 80.3 L146.2 83.4 L147.5 81.7 L148.7 82.0 L150.0 82.9 L151.2 85.7 L152.5 84.7 L153.8 86.2 L155.0 85.8 L156.3 89.0 L157.5 86.8 L158.8 89.5 L160.0 88.0 L161.3 89.0 L162.6 89.4 L163.8 91.5 L165.1 91.2 L166.3 91.3 L167.6 91.2 L168.8 94.0 L170.1 95.4 L171.3 94.8 L172.6 95.6 L173.9 95.1 L175.1 97.1 L176.4 96.2 L177.6 96.6 L178.9 96.6 L180.1 100.0 L181.4 98.2 L182.7 100.0 L183.9 101.3 L185.2 100.2 L186.4 101.1 L187.7 103.0 L188.9 103.6 L190.2 103.6 L191.4 105.7 L192.7 105.2 L194.0 106.0 L195.2 105.7 L196.5 103.5 L197.7 106.4 L199.0 107.7 L200.2 106.7 L201.5 109.2 L202.8 110.2 L204.0 110.4 L205.3 110.2 L206.5 108.8 L207.8 112.2 L209.0 112.6 L210.3 112.6 L211.5 112.6 L212.8 114.1 L214.1 114.0 L215.3 116.5 L216.6 113.2 L217.8 115.6 L219.1 115.4 L220.3 116.9 L221.6 116.8 L222.9 117.5 L224.1 118.0 L225.4 117.4 L226.6 118.8 L227.9 120.0 L229.1 119.4 L230.4 119.0 L231.6 122.9 L232.9 119.2 L234.2 123.3 L235.4 122.3 L236.7 122.1 L237.9 122.6 L239.2 124.3 L240.4 124.8 L241.7 124.0 L243.0 124.7 L244.2 125.5 L245.5 124.9 L246.7 126.5 L248.0 125.3 L249.2 128.9 L250.5 127.8 L251.7 128.0 L253.0 128.7 L254.3 130.3 L255.5 127.8 L256.8 130.1 L258.0 128.5 L259.3 129.6 L260.5 132.2 L261.8 131.2 L263.1 132.5 L264.3 131.0 L265.6 133.3 L266.8 132.5 L268.1 132.5 L269.3 132.1 L270.6 133.9 L271.8 135.5 L273.1 135.6 L274.4 133.6 L275.6 134.9 L276.9 136.1 L278.1 134.9 L279.4 135.3 L280.6 135.4 L281.9 138.5 L283.2 134.8 L284.4 137.1 L285.7 138.3 L286.9 136.5 L288.2 137.4 L289.4 137.0 L290.7 138.5 L291.9 138.8 L293.2 139.4 L294.5 138.9 L295.7 142.6 L297.0 142.0 L298.2 141.1 L299.5 139.5 L300.7 141.2 L302.0 141.7" stroke="var(--series-1)"/>
+<line class="crosshair" id="entropy-cross" x1="0" y1="18" x2="0" y2="156"/>
+<g id="entropy-dots"></g>
+<rect class="hit" x="52" y="18" width="250" height="138" fill="transparent"/>
+<text class="chart-title" x="52" y="12">方策のエントロピー</text>
+</svg></div>
+<div class="card small"><svg id="ev" class="chart" viewBox="0 0 380 190" role="img" aria-label="価値の説明分散（最終結果をどれだけ説明できたか）" preserveAspectRatio="xMidYMid meet">
+<line class="grid" x1="52" y1="156.0" x2="302" y2="156.0"/>
+<text class="tick" x="44" y="160.0" text-anchor="end">0.117</text>
+<line class="grid" x1="52" y1="121.5" x2="302" y2="121.5"/>
+<text class="tick" x="44" y="125.5" text-anchor="end">0.16</text>
+<line class="grid" x1="52" y1="87.0" x2="302" y2="87.0"/>
+<text class="tick" x="44" y="91.0" text-anchor="end">0.203</text>
+<line class="grid" x1="52" y1="52.5" x2="302" y2="52.5"/>
+<text class="tick" x="44" y="56.5" text-anchor="end">0.246</text>
+<line class="grid" x1="52" y1="18.0" x2="302" y2="18.0"/>
+<text class="tick" x="44" y="22.0" text-anchor="end">0.289</text>
+<text class="tick" x="52.0" y="176" text-anchor="middle">1</text>
+<text class="tick" x="114.5" y="176" text-anchor="middle">51</text>
+<text class="tick" x="177.0" y="176" text-anchor="middle">100</text>
+<text class="tick" x="239.5" y="176" text-anchor="middle">150</text>
+<text class="tick" x="302.0" y="176" text-anchor="middle">200</text>
+<line class="axis" x1="52" y1="156" x2="302" y2="156"/>
+<path class="line" d="M52.0 45.9 L53.3 40.2 L54.5 60.3 L55.8 64.4 L57.0 57.4 L58.3 80.7 L59.5 38.4 L60.8 49.3 L62.1 48.0 L63.3 44.5 L64.6 50.3 L65.8 53.8 L67.1 71.7 L68.3 47.3 L69.6 49.9 L70.8 43.3 L72.1 63.1 L73.4 60.7 L74.6 60.9 L75.9 39.9 L77.1 55.2 L78.4 67.5 L79.6 66.5 L80.9 68.6 L82.2 58.5 L83.4 80.2 L84.7 79.4 L85.9 95.6 L87.2 73.6 L88.4 86.2 L89.7 64.6 L90.9 37.5 L92.2 82.2 L93.5 86.3 L94.7 57.1 L96.0 104.3 L97.2 81.8 L98.5 87.6 L99.7 86.0 L101.0 68.6 L102.3 94.6 L103.5 83.9 L104.8 89.8 L106.0 82.3 L107.3 110.5 L108.5 117.1 L109.8 93.9 L111.0 108.1 L112.3 105.0 L113.6 110.2 L114.8 108.5 L116.1 96.2 L117.3 98.0 L118.6 104.5 L119.8 100.7 L121.1 105.6 L122.4 103.3 L123.6 107.3 L124.9 110.1 L126.1 87.8 L127.4 90.9 L128.6 100.8 L129.9 104.5 L131.1 111.1 L132.4 112.9 L133.7 112.1 L134.9 116.8 L136.2 96.3 L137.4 101.6 L138.7 110.0 L139.9 121.1 L141.2 104.9 L142.5 121.2 L143.7 116.0 L145.0 100.1 L146.2 120.0 L147.5 111.7 L148.7 116.0 L150.0 113.1 L151.2 96.4 L152.5 102.6 L153.8 129.0 L155.0 94.5 L156.3 111.9 L157.5 98.5 L158.8 91.6 L160.0 100.2 L161.3 108.0 L162.6 100.1 L163.8 126.0 L165.1 102.2 L166.3 115.6 L167.6 105.2 L168.8 99.2 L170.1 113.4 L171.3 108.5 L172.6 101.2 L173.9 112.5 L175.1 114.3 L176.4 142.6 L177.6 106.7 L178.9 97.7 L180.1 110.0 L181.4 106.2 L182.7 93.9 L183.9 106.9 L185.2 82.5 L186.4 97.3 L187.7 102.3 L188.9 92.8 L190.2 96.3 L191.4 87.4 L192.7 91.5 L194.0 80.8 L195.2 99.0 L196.5 97.8 L197.7 117.8 L199.0 84.8 L200.2 98.1 L201.5 100.3 L202.8 97.5 L204.0 103.3 L205.3 64.5 L206.5 82.7 L207.8 69.8 L209.0 86.3 L210.3 85.7 L211.5 78.3 L212.8 66.4 L214.1 106.0 L215.3 78.7 L216.6 91.5 L217.8 91.9 L219.1 102.8 L220.3 90.9 L221.6 71.3 L222.9 93.6 L224.1 98.6 L225.4 97.5 L226.6 96.4 L227.9 91.8 L229.1 65.1 L230.4 103.6 L231.6 90.7 L232.9 124.5 L234.2 107.2 L235.4 92.8 L236.7 110.0 L237.9 95.3 L239.2 99.8 L240.4 102.7 L241.7 107.6 L243.0 94.6 L244.2 91.0 L245.5 104.6 L246.7 68.1 L248.0 74.7 L249.2 97.4 L250.5 104.6 L251.7 82.5 L253.0 104.7 L254.3 91.8 L255.5 90.4 L256.8 73.1 L258.0 93.0 L259.3 89.1 L260.5 103.4 L261.8 88.5 L263.1 95.8 L264.3 90.0 L265.6 79.9 L266.8 79.4 L268.1 82.9 L269.3 75.3 L270.6 88.7 L271.8 103.1 L273.1 91.8 L274.4 60.5 L275.6 65.2 L276.9 53.6 L278.1 58.5 L279.4 80.7 L280.6 66.2 L281.9 76.6 L283.2 39.0 L284.4 61.4 L285.7 65.6 L286.9 80.4 L288.2 31.4 L289.4 58.9 L290.7 60.9 L291.9 68.5 L293.2 51.5 L294.5 43.2 L295.7 48.1 L297.0 41.8 L298.2 68.6 L299.5 78.6 L300.7 62.9 L302.0 60.6" stroke="var(--series-1)"/>
+<line class="crosshair" id="ev-cross" x1="0" y1="18" x2="0" y2="156"/>
+<g id="ev-dots"></g>
+<rect class="hit" x="52" y="18" width="250" height="138" fill="transparent"/>
+<text class="chart-title" x="52" y="12">価値の説明分散（最終結果をどれだけ説明できたか）</text>
+</svg></div>
+<div class="card small"><svg id="vloss" class="chart" viewBox="0 0 380 190" role="img" aria-label="価値損失（GAEターゲットとの誤差）" preserveAspectRatio="xMidYMid meet">
+<line class="grid" x1="52" y1="156.0" x2="302" y2="156.0"/>
+<text class="tick" x="44" y="160.0" text-anchor="end">0.702</text>
+<line class="grid" x1="52" y1="121.5" x2="302" y2="121.5"/>
+<text class="tick" x="44" y="125.5" text-anchor="end">0.732</text>
+<line class="grid" x1="52" y1="87.0" x2="302" y2="87.0"/>
+<text class="tick" x="44" y="91.0" text-anchor="end">0.762</text>
+<line class="grid" x1="52" y1="52.5" x2="302" y2="52.5"/>
+<text class="tick" x="44" y="56.5" text-anchor="end">0.792</text>
+<line class="grid" x1="52" y1="18.0" x2="302" y2="18.0"/>
+<text class="tick" x="44" y="22.0" text-anchor="end">0.823</text>
+<text class="tick" x="52.0" y="176" text-anchor="middle">1</text>
+<text class="tick" x="114.5" y="176" text-anchor="middle">51</text>
+<text class="tick" x="177.0" y="176" text-anchor="middle">100</text>
+<text class="tick" x="239.5" y="176" text-anchor="middle">150</text>
+<text class="tick" x="302.0" y="176" text-anchor="middle">200</text>
+<line class="axis" x1="52" y1="156" x2="302" y2="156"/>
+<path class="line" d="M52.0 31.4 L53.3 96.3 L54.5 100.8 L55.8 96.7 L57.0 75.1 L58.3 84.0 L59.5 118.6 L60.8 119.7 L62.1 130.9 L63.3 130.9 L64.6 125.0 L65.8 142.6 L67.1 120.9 L68.3 125.4 L69.6 137.1 L70.8 121.5 L72.1 129.8 L73.4 119.3 L74.6 107.5 L75.9 117.5 L77.1 98.4 L78.4 118.5 L79.6 106.5 L80.9 118.5 L82.2 98.7 L83.4 110.3 L84.7 110.5 L85.9 106.9 L87.2 98.9 L88.4 107.6 L89.7 107.0 L90.9 107.5 L92.2 113.0 L93.5 99.4 L94.7 105.8 L96.0 102.2 L97.2 109.3 L98.5 102.2 L99.7 88.5 L101.0 80.5 L102.3 83.9 L103.5 78.0 L104.8 65.6 L106.0 74.8 L107.3 58.5 L108.5 53.8 L109.8 68.3 L111.0 89.5 L112.3 59.8 L113.6 52.1 L114.8 54.4 L116.1 54.4 L117.3 54.3 L118.6 70.8 L119.8 61.3 L121.1 55.9 L122.4 60.6 L123.6 54.9 L124.9 77.3 L126.1 73.2 L127.4 57.4 L128.6 49.7 L129.9 42.7 L131.1 65.2 L132.4 63.6 L133.7 51.7 L134.9 62.5 L136.2 49.9 L137.4 50.6 L138.7 48.0 L139.9 43.3 L141.2 55.8 L142.5 56.0 L143.7 53.8 L145.0 52.8 L146.2 57.8 L147.5 47.0 L148.7 44.1 L150.0 55.4 L151.2 50.2 L152.5 72.9 L153.8 47.0 L155.0 56.1 L156.3 72.1 L157.5 66.8 L158.8 67.6 L160.0 59.1 L161.3 49.9 L162.6 42.3 L163.8 64.4 L165.1 59.2 L166.3 58.0 L167.6 53.8 L168.8 49.2 L170.1 54.7 L171.3 59.7 L172.6 65.9 L173.9 58.0 L175.1 48.3 L176.4 54.1 L177.6 61.1 L178.9 69.1 L180.1 64.9 L181.4 68.3 L182.7 78.7 L183.9 69.9 L185.2 69.5 L186.4 72.6 L187.7 70.9 L188.9 79.1 L190.2 77.9 L191.4 77.6 L192.7 78.6 L194.0 77.4 L195.2 76.7 L196.5 84.1 L197.7 70.2 L199.0 75.5 L200.2 75.1 L201.5 74.4 L202.8 81.2 L204.0 100.6 L205.3 76.7 L206.5 77.5 L207.8 84.3 L209.0 79.7 L210.3 84.2 L211.5 97.5 L212.8 93.0 L214.1 96.6 L215.3 95.9 L216.6 117.3 L217.8 102.4 L219.1 80.5 L220.3 81.5 L221.6 89.8 L222.9 96.9 L224.1 81.9 L225.4 89.5 L226.6 76.3 L227.9 80.5 L229.1 78.9 L230.4 71.4 L231.6 93.2 L232.9 67.1 L234.2 78.0 L235.4 65.7 L236.7 69.9 L237.9 65.8 L239.2 84.0 L240.4 68.6 L241.7 75.9 L243.0 72.0 L244.2 86.6 L245.5 74.4 L246.7 82.7 L248.0 88.6 L249.2 77.7 L250.5 85.1 L251.7 83.7 L253.0 96.2 L254.3 85.9 L255.5 88.0 L256.8 88.3 L258.0 86.2 L259.3 85.1 L260.5 81.7 L261.8 85.0 L263.1 92.2 L264.3 79.5 L265.6 95.5 L266.8 86.1 L268.1 86.4 L269.3 86.5 L270.6 110.2 L271.8 115.6 L273.1 99.9 L274.4 112.9 L275.6 110.2 L276.9 116.0 L278.1 108.4 L279.4 121.4 L280.6 109.9 L281.9 136.2 L283.2 114.6 L284.4 120.2 L285.7 126.9 L286.9 115.2 L288.2 119.5 L289.4 108.8 L290.7 126.0 L291.9 112.4 L293.2 110.6 L294.5 126.3 L295.7 122.9 L297.0 136.1 L298.2 115.1 L299.5 111.0 L300.7 135.1 L302.0 121.4" stroke="var(--series-1)"/>
+<line class="crosshair" id="vloss-cross" x1="0" y1="18" x2="0" y2="156"/>
+<g id="vloss-dots"></g>
+<rect class="hit" x="52" y="18" width="250" height="138" fill="transparent"/>
+<text class="chart-title" x="52" y="12">価値損失（GAEターゲットとの誤差）</text>
+</svg></div>
+<div class="card small"><svg id="blackwin" class="chart" viewBox="0 0 380 190" role="img" aria-label="自己対戦での黒番勝率" preserveAspectRatio="xMidYMid meet">
+<line class="grid" x1="52" y1="156.0" x2="302" y2="156.0"/>
+<text class="tick" x="44" y="160.0" text-anchor="end">0%</text>
+<line class="grid" x1="52" y1="121.5" x2="302" y2="121.5"/>
+<text class="tick" x="44" y="125.5" text-anchor="end">25%</text>
+<line class="grid" x1="52" y1="87.0" x2="302" y2="87.0"/>
+<text class="tick" x="44" y="91.0" text-anchor="end">50%</text>
+<line class="grid" x1="52" y1="52.5" x2="302" y2="52.5"/>
+<text class="tick" x="44" y="56.5" text-anchor="end">75%</text>
+<line class="grid" x1="52" y1="18.0" x2="302" y2="18.0"/>
+<text class="tick" x="44" y="22.0" text-anchor="end">100%</text>
+<text class="tick" x="52.0" y="176" text-anchor="middle">1</text>
+<text class="tick" x="114.5" y="176" text-anchor="middle">51</text>
+<text class="tick" x="177.0" y="176" text-anchor="middle">100</text>
+<text class="tick" x="239.5" y="176" text-anchor="middle">150</text>
+<text class="tick" x="302.0" y="176" text-anchor="middle">200</text>
+<line class="axis" x1="52" y1="156" x2="302" y2="156"/>
+<line class="reference" x1="52" y1="87.0" x2="302" y2="87.0"/>
+<text class="reference-label" x="308" y="91.0"></text>
+<path class="line" d="M52.0 87.0 L53.3 78.4 L54.5 78.4 L55.8 95.6 L57.0 89.9 L58.3 69.8 L59.5 81.2 L60.8 87.0 L62.1 107.1 L63.3 104.2 L64.6 87.0 L65.8 104.2 L67.1 95.6 L68.3 75.5 L69.6 104.2 L70.8 95.6 L72.1 89.9 L73.4 110.0 L74.6 87.0 L75.9 89.9 L77.1 98.5 L78.4 95.6 L79.6 87.0 L80.9 75.5 L82.2 89.9 L83.4 98.5 L84.7 98.5 L85.9 104.2 L87.2 78.4 L88.4 98.5 L89.7 78.4 L90.9 87.0 L92.2 104.2 L93.5 104.2 L94.7 101.4 L96.0 89.9 L97.2 101.4 L98.5 89.9 L99.7 98.5 L101.0 112.9 L102.3 72.6 L103.5 104.2 L104.8 95.6 L106.0 98.5 L107.3 101.4 L108.5 110.0 L109.8 92.8 L111.0 84.1 L112.3 98.5 L113.6 95.6 L114.8 81.2 L116.1 78.4 L117.3 87.0 L118.6 92.8 L119.8 84.1 L121.1 115.7 L122.4 81.2 L123.6 110.0 L124.9 92.8 L126.1 78.4 L127.4 98.5 L128.6 98.5 L129.9 98.5 L131.1 104.2 L132.4 110.0 L133.7 87.0 L134.9 81.2 L136.2 104.2 L137.4 98.5 L138.7 84.1 L139.9 92.8 L141.2 98.5 L142.5 89.9 L143.7 98.5 L145.0 98.5 L146.2 104.2 L147.5 92.8 L148.7 107.1 L150.0 98.5 L151.2 101.4 L152.5 104.2 L153.8 98.5 L155.0 104.2 L156.3 84.1 L157.5 87.0 L158.8 101.4 L160.0 84.1 L161.3 89.9 L162.6 107.1 L163.8 89.9 L165.1 75.5 L166.3 87.0 L167.6 89.9 L168.8 101.4 L170.1 92.8 L171.3 98.5 L172.6 104.2 L173.9 95.6 L175.1 112.9 L176.4 98.5 L177.6 84.1 L178.9 81.2 L180.1 89.9 L181.4 92.8 L182.7 98.5 L183.9 104.2 L185.2 78.4 L186.4 107.1 L187.7 92.8 L188.9 101.4 L190.2 89.9 L191.4 95.6 L192.7 107.1 L194.0 78.4 L195.2 89.9 L196.5 98.5 L197.7 89.9 L199.0 98.5 L200.2 84.1 L201.5 89.9 L202.8 112.9 L204.0 101.4 L205.3 84.1 L206.5 66.9 L207.8 101.4 L209.0 89.9 L210.3 92.8 L211.5 107.1 L212.8 84.1 L214.1 110.0 L215.3 81.2 L216.6 98.5 L217.8 89.9 L219.1 89.9 L220.3 75.5 L221.6 92.8 L222.9 81.2 L224.1 92.8 L225.4 89.9 L226.6 98.5 L227.9 110.0 L229.1 95.6 L230.4 104.2 L231.6 92.8 L232.9 107.1 L234.2 89.9 L235.4 95.6 L236.7 95.6 L237.9 84.1 L239.2 87.0 L240.4 101.4 L241.7 101.4 L243.0 87.0 L244.2 104.2 L245.5 92.8 L246.7 89.9 L248.0 92.8 L249.2 92.8 L250.5 98.5 L251.7 92.8 L253.0 98.5 L254.3 81.2 L255.5 89.9 L256.8 89.9 L258.0 104.2 L259.3 95.6 L260.5 75.5 L261.8 92.8 L263.1 92.8 L264.3 112.9 L265.6 78.4 L266.8 95.6 L268.1 101.4 L269.3 92.8 L270.6 78.4 L271.8 84.1 L273.1 95.6 L274.4 98.5 L275.6 98.5 L276.9 78.4 L278.1 101.4 L279.4 95.6 L280.6 78.4 L281.9 95.6 L283.2 84.1 L284.4 104.2 L285.7 95.6 L286.9 81.2 L288.2 89.9 L289.4 98.5 L290.7 92.8 L291.9 101.4 L293.2 104.2 L294.5 78.4 L295.7 98.5 L297.0 84.1 L298.2 78.4 L299.5 72.6 L300.7 101.4 L302.0 95.6" stroke="var(--series-1)"/>
+<line class="crosshair" id="blackwin-cross" x1="0" y1="18" x2="0" y2="156"/>
+<g id="blackwin-dots"></g>
+<rect class="hit" x="52" y="18" width="250" height="138" fill="transparent"/>
+<text class="chart-title" x="52" y="12">自己対戦での黒番勝率</text>
+</svg></div></div>
+
+  <details>
+    <summary>数値で見る（評価したイテレーションのみ）</summary>
+    <table>
+      <thead><tr><th>iter</th><th>総対局</th><th>vs random</th><th>vs greedy</th><th>vs positional</th><th>vs minimax2</th><th>entropy</th><th>value loss</th></tr></thead>
+      <tbody><tr><td>10</td><td>480</td><td>75%</td><td>74%</td><td>5%</td><td>8%</td><td>1.85</td><td>0.724</td></tr><tr><td>20</td><td>960</td><td>89%</td><td>88%</td><td>11%</td><td>1%</td><td>1.82</td><td>0.736</td></tr><tr><td>30</td><td>1440</td><td>94%</td><td>95%</td><td>36%</td><td>60%</td><td>1.79</td><td>0.744</td></tr><tr><td>40</td><td>1920</td><td>95%</td><td>95%</td><td>51%</td><td>12%</td><td>1.76</td><td>0.768</td></tr><tr><td>50</td><td>2400</td><td>91%</td><td>95%</td><td>48%</td><td>55%</td><td>1.7</td><td>0.793</td></tr><tr><td>60</td><td>2880</td><td>100%</td><td>85%</td><td>51%</td><td>52%</td><td>1.66</td><td>0.774</td></tr><tr><td>70</td><td>3360</td><td>95%</td><td>98%</td><td>32%</td><td>82%</td><td>1.59</td><td>0.796</td></tr><tr><td>80</td><td>3840</td><td>95%</td><td>78%</td><td>54%</td><td>30%</td><td>1.55</td><td>0.795</td></tr><tr><td>90</td><td>4320</td><td>98%</td><td>92%</td><td>62%</td><td>62%</td><td>1.51</td><td>0.782</td></tr><tr><td>100</td><td>4800</td><td>95%</td><td>85%</td><td>51%</td><td>65%</td><td>1.47</td><td>0.791</td></tr><tr><td>110</td><td>5280</td><td>98%</td><td>85%</td><td>56%</td><td>49%</td><td>1.42</td><td>0.769</td></tr><tr><td>120</td><td>5760</td><td>92%</td><td>85%</td><td>55%</td><td>52%</td><td>1.38</td><td>0.773</td></tr><tr><td>130</td><td>6240</td><td>98%</td><td>85%</td><td>62%</td><td>42%</td><td>1.35</td><td>0.754</td></tr><tr><td>140</td><td>6720</td><td>100%</td><td>70%</td><td>55%</td><td>44%</td><td>1.31</td><td>0.772</td></tr><tr><td>150</td><td>7200</td><td>92%</td><td>82%</td><td>61%</td><td>72%</td><td>1.27</td><td>0.765</td></tr><tr><td>160</td><td>7680</td><td>98%</td><td>92%</td><td>54%</td><td>65%</td><td>1.25</td><td>0.765</td></tr><tr><td>170</td><td>8160</td><td>96%</td><td>72%</td><td>55%</td><td>49%</td><td>1.23</td><td>0.769</td></tr><tr><td>180</td><td>8640</td><td>98%</td><td>72%</td><td>68%</td><td>52%</td><td>1.19</td><td>0.737</td></tr><tr><td>190</td><td>9120</td><td>98%</td><td>71%</td><td>44%</td><td>56%</td><td>1.18</td><td>0.743</td></tr><tr><td>200</td><td>9600</td><td>100%</td><td>82%</td><td>70%</td><td>70%</td><td>1.15</td><td>0.732</td></tr></tbody>
+    </table>
+  </details>
+</div>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const HOVER = {"wins": {"padL": 52, "padT": 18, "plotW": 630, "plotH": 268, "xLo": 10.0, "xHi": 200.0, "yLo": 0.0, "yHi": 1.0, "format": "pct", "series": [{"name": "random", "slot": 1, "points": [[10.0, 0.75], [20.0, 0.8875], [30.0, 0.9375], [40.0, 0.95], [50.0, 0.9125], [60.0, 1.0], [70.0, 0.95], [80.0, 0.95], [90.0, 0.975], [100.0, 0.95], [110.0, 0.975], [120.0, 0.925], [130.0, 0.975], [140.0, 1.0], [150.0, 0.925], [160.0, 0.975], [170.0, 0.9625], [180.0, 0.975], [190.0, 0.975], [200.0, 1.0]]}, {"name": "greedy", "slot": 2, "points": [[10.0, 0.7375], [20.0, 0.875], [30.0, 0.95], [40.0, 0.95], [50.0, 0.95], [60.0, 0.85], [70.0, 0.975], [80.0, 0.775], [90.0, 0.925], [100.0, 0.85], [110.0, 0.85], [120.0, 0.85], [130.0, 0.85], [140.0, 0.7], [150.0, 0.825], [160.0, 0.925], [170.0, 0.725], [180.0, 0.725], [190.0, 0.7125], [200.0, 0.825]]}, {"name": "positional", "slot": 3, "points": [[10.0, 0.05], [20.0, 0.1125], [30.0, 0.3625], [40.0, 0.5125], [50.0, 0.475], [60.0, 0.5125], [70.0, 0.325], [80.0, 0.5375], [90.0, 0.625], [100.0, 0.5125], [110.0, 0.5625], [120.0, 0.55], [130.0, 0.625], [140.0, 0.55], [150.0, 0.6125], [160.0, 0.5375], [170.0, 0.55], [180.0, 0.675], [190.0, 0.4375], [200.0, 0.7]]}, {"name": "minimax2", "slot": 4, "points": [[10.0, 0.075], [20.0, 0.0125], [30.0, 0.6], [40.0, 0.125], [50.0, 0.55], [60.0, 0.525], [70.0, 0.825], [80.0, 0.3], [90.0, 0.625], [100.0, 0.65], [110.0, 0.4875], [120.0, 0.525], [130.0, 0.425], [140.0, 0.4375], [150.0, 0.725], [160.0, 0.65], [170.0, 0.4875], [180.0, 0.525], [190.0, 0.5625], [200.0, 0.7]]}]}, "entropy": {"padL": 52, "padT": 18, "plotW": 250, "plotH": 138, "xLo": 1.0, "xHi": 200.0, "yLo": 1.047648572474718, "yHi": 2.0328606133162976, "format": "num", "series": [{"name": "\u65b9\u7b56\u306e\u30a8\u30f3\u30c8\u30ed\u30d4\u30fc", "slot": 1, "points": [[1.0, 1.937517512589693], [2.0, 1.9115348383784294], [3.0, 1.904124591499567], [4.0, 1.8856457397341728], [5.0, 1.8781112469732761], [6.0, 1.8551495857536793], [7.0, 1.8367044925689697], [8.0, 1.8490264862775803], [9.0, 1.8494810685515404], [10.0, 1.8528665974736214], [11.0, 1.8451868742704391], [12.0, 1.8348294645547867], [13.0, 1.8423869498074055], [14.0, 1.8380618058145046], [15.0, 1.846230823546648], [16.0, 1.8292110115289688], [17.0, 1.8277348726987839], [18.0, 1.8440598919987679], [19.0, 1.832458846271038], [20.0, 1.823776502162218], [21.0, 1.8315196931362152], [22.0, 1.812304362654686], [23.0, 1.8216845393180847], [24.0, 1.8194160237908363], [25.0, 1.8200217336416245], [26.0, 1.8184013478457928], [27.0, 1.8168011642992496], [28.0, 1.806315116584301], [29.0, 1.8119087889790535], [30.0, 1.791498675942421], [31.0, 1.810434877872467], [32.0, 1.7956533841788769], [33.0, 1.790894739329815], [34.0, 1.7945786528289318], [35.0, 1.7921076230704784], [36.0, 1.7931017391383648], [37.0, 1.7636405378580093], [38.0, 1.7599873431026936], [39.0, 1.7534317709505558], [40.0, 1.7569697126746178], [41.0, 1.7715079113841057], [42.0, 1.7498163282871246], [43.0, 1.744348879903555], [44.0, 1.7427768558263779], [45.0, 1.73045302182436], [46.0, 1.724071465432644], [47.0, 1.7072196304798126], [48.0, 1.7139801494777203], [49.0, 1.7119696214795113], [50.0, 1.704182207584381], [51.0, 1.7028923146426678], [52.0, 1.7054849676787853], [53.0, 1.6952446810901165], [54.0, 1.6822198294103146], [55.0, 1.6852036491036415], [56.0, 1.6842784695327282], [57.0, 1.666295625269413], [58.0, 1.6772321797907352], [59.0, 1.6609514653682709], [60.0, 1.6595910787582397], [61.0, 1.6596458964049816], [62.0, 1.6478189900517464], [63.0, 1.655369907617569], [64.0, 1.6324389539659023], [65.0, 1.6341405995190144], [66.0, 1.6238862685859203], [67.0, 1.6270408444106579], [68.0, 1.59718419611454], [69.0, 1.6233250349760056], [70.0, 1.5940380096435547], [71.0, 1.6012457348406315], [72.0, 1.5893572121858597], [73.0, 1.596319954842329], [74.0, 1.582186482846737], [75.0, 1.5878191590309143], [76.0, 1.565842393785715], [77.0, 1.5783892571926117], [78.0, 1.576156910508871], [79.0, 1.5693160817027092], [80.0, 1.5495745465159416], [81.0, 1.556432668119669], [82.0, 1.5457241758704185], [83.0, 1.5487404875457287], [84.0, 1.525909747928381], [85.0, 1.5418482162058353], [86.0, 1.5224091187119484], [87.0, 1.5331635512411594], [88.0, 1.5261271633207798], [89.0, 1.52287882193923], [90.0, 1.5084617994725704], [91.0, 1.5099985264241695], [92.0, 1.509292807430029], [93.0, 1.5104023702442646], [94.0, 1.4904235415160656], [95.0, 1.4801746793091297], [96.0, 1.4843040630221367], [97.0, 1.4791556112468243], [98.0, 1.4823506511747837], [99.0, 1.4679813124239445], [100.0, 1.4743503704667091], [101.0, 1.471940092742443], [102.0, 1.4718719199299812], [103.0, 1.447160355746746], [104.0, 1.4601846151053905], [105.0, 1.4472556486725807], [106.0, 1.438168864697218], [107.0, 1.4463433735072613], [108.0, 1.439802996814251], [109.0, 1.4260382801294327], [110.0, 1.422065146267414], [111.0, 1.4217516370117664], [112.0, 1.406921487301588], [113.0, 1.410067655146122], [114.0, 1.4044739603996277], [115.0, 1.4069595038890839], [116.0, 1.4227536208927631], [117.0, 1.4014857783913612], [118.0, 1.3924084939062595], [119.0, 1.3993232622742653], [120.0, 1.3816920220851898], [121.0, 1.374497301876545], [122.0, 1.373380608856678], [123.0, 1.3745679147541523], [124.0, 1.3847395479679108], [125.0, 1.3602723479270935], [126.0, 1.357225276529789], [127.0, 1.3572640530765057], [128.0, 1.3577962219715118], [129.0, 1.3469811715185642], [130.0, 1.3476128466427326], [131.0, 1.3294929787516594], [132.0, 1.3530227914452553], [133.0, 1.3360437154769897], [134.0, 1.337734255939722], [135.0, 1.3264770694077015], [136.0, 1.327400267124176], [137.0, 1.3224079720675945], [138.0, 1.3188333064317703], [139.0, 1.3231298923492432], [140.0, 1.313281711190939], [141.0, 1.3044145703315735], [142.0, 1.308917198330164], [143.0, 1.3120449371635914], [144.0, 1.2842721119523048], [145.0, 1.3103635199368], [146.0, 1.2812132835388184], [147.0, 1.288114532828331], [148.0, 1.289897408336401], [149.0, 1.2862074561417103], [150.0, 1.2736853957176208], [151.0, 1.2705713547766209], [152.0, 1.2759087905287743], [153.0, 1.2714516632258892], [154.0, 1.265103094279766], [155.0, 1.2699457444250584], [156.0, 1.2581727355718613], [157.0, 1.2668852508068085], [158.0, 1.241026557981968], [159.0, 1.2492423541843891], [160.0, 1.247486550360918], [161.0, 1.242630384862423], [162.0, 1.2310059666633606], [163.0, 1.2487867660820484], [164.0, 1.2325695604085922], [165.0, 1.2440700009465218], [166.0, 1.2360643707215786], [167.0, 1.2172990515828133], [168.0, 1.2246861197054386], [169.0, 1.2155296467244625], [170.0, 1.22610067948699], [171.0, 1.2094388380646706], [172.0, 1.215228520333767], [173.0, 1.2151339277625084], [174.0, 1.2184234820306301], [175.0, 1.2054679989814758], [176.0, 1.1938140206038952], [177.0, 1.1934477090835571], [178.0, 1.2074329853057861], [179.0, 1.1983804740011692], [180.0, 1.1897628456354141], [181.0, 1.1983983889222145], [182.0, 1.1956329382956028], [183.0, 1.1947474628686905], [184.0, 1.172254890203476], [185.0, 1.1989549398422241], [186.0, 1.1828686594963074], [187.0, 1.1740425638854504], [188.0, 1.1866676844656467], [189.0, 1.180095374584198], [190.0, 1.183491125702858], [191.0, 1.172740325331688], [192.0, 1.170745875686407], [193.0, 1.1664294116199017], [194.0, 1.1700743027031422], [195.0, 1.1429916732013226], [196.0, 1.1475972570478916], [197.0, 1.1540301032364368], [198.0, 1.1653002835810184], [199.0, 1.1535615846514702], [200.0, 1.1498621255159378]]}]}, "ev": {"padL": 52, "padT": 18, "plotW": 250, "plotH": 138, "xLo": 1.0, "xHi": 200.0, "yLo": 0.1166886568069458, "yHi": 0.28903032541275026, "format": "num", "series": [{"name": "\u4fa1\u5024\u306e\u8aac\u660e\u5206\u6563\uff08\u6700\u7d42\u7d50\u679c\u3092\u3069\u308c\u3060\u3051\u8aac\u660e\u3067\u304d\u305f\u304b\uff09", "slot": 1, "points": [[1.0, 0.25424665212631226], [2.0, 0.26131975650787354], [3.0, 0.23625731468200684], [4.0, 0.23114478588104248], [5.0, 0.23980265855789185], [6.0, 0.21073538064956665], [7.0, 0.26352667808532715], [8.0, 0.24991166591644287], [9.0, 0.2515440583229065], [10.0, 0.2559064030647278], [11.0, 0.2487446665763855], [12.0, 0.24436426162719727], [13.0, 0.2220056653022766], [14.0, 0.2524828314781189], [15.0, 0.24915337562561035], [16.0, 0.2574882507324219], [17.0, 0.23275983333587646], [18.0, 0.23573368787765503], [19.0, 0.23547589778900146], [20.0, 0.2617255449295044], [21.0, 0.2425742745399475], [22.0, 0.22720742225646973], [23.0, 0.22848325967788696], [24.0, 0.22579389810562134], [25.0, 0.2384149432182312], [26.0, 0.21138548851013184], [27.0, 0.21230727434158325], [28.0, 0.19207441806793213], [29.0, 0.21958190202713013], [30.0, 0.20390528440475464], [31.0, 0.2308688759803772], [32.0, 0.2646854519844055], [33.0, 0.2088213562965393], [34.0, 0.20370221138000488], [35.0, 0.24023538827896118], [36.0, 0.1812344789505005], [37.0, 0.2094118595123291], [38.0, 0.20205199718475342], [39.0, 0.20415014028549194], [40.0, 0.22578024864196777], [41.0, 0.19340497255325317], [42.0, 0.20673269033432007], [43.0, 0.19938474893569946], [44.0, 0.20875853300094604], [45.0, 0.17352300882339478], [46.0, 0.1652359962463379], [47.0, 0.1942794919013977], [48.0, 0.1765233278274536], [49.0, 0.18039470911026], [50.0, 0.17382550239562988], [51.0, 0.1760656237602234], [52.0, 0.1914132833480835], [53.0, 0.18910306692123413], [54.0, 0.18105721473693848], [55.0, 0.18578624725341797], [56.0, 0.17968297004699707], [57.0, 0.18244904279708862], [58.0, 0.17750787734985352], [59.0, 0.1739661693572998], [60.0, 0.2018776535987854], [61.0, 0.1979861855506897], [62.0, 0.18566066026687622], [63.0, 0.18096250295639038], [64.0, 0.17272919416427612], [65.0, 0.17050564289093018], [66.0, 0.17150741815567017], [67.0, 0.16559052467346191], [68.0, 0.19126874208450317], [69.0, 0.18458425998687744], [70.0, 0.17411130666732788], [71.0, 0.16029411554336548], [72.0, 0.18054473400115967], [73.0, 0.16010385751724243], [74.0, 0.1666291356086731], [75.0, 0.18655985593795776], [76.0, 0.16165125370025635], [77.0, 0.1719825267791748], [78.0, 0.166700541973114], [79.0, 0.17026221752166748], [80.0, 0.19108295440673828], [81.0, 0.18332868814468384], [82.0, 0.15034592151641846], [83.0, 0.1935102343559265], [84.0, 0.17174643278121948], [85.0, 0.18850666284561157], [86.0, 0.19713014364242554], [87.0, 0.18640905618667603], [88.0, 0.1766195297241211], [89.0, 0.18650871515274048], [90.0, 0.15417146682739258], [91.0, 0.18384474515914917], [92.0, 0.16712558269500732], [93.0, 0.18017709255218506], [94.0, 0.18765902519226074], [95.0, 0.16994303464889526], [96.0, 0.17601126432418823], [97.0, 0.18511372804641724], [98.0, 0.17095690965652466], [99.0, 0.16879111528396606], [100.0, 0.1333668828010559], [101.0, 0.1782715916633606], [102.0, 0.18943822383880615], [103.0, 0.1741129755973816], [104.0, 0.17883646488189697], [105.0, 0.19424182176589966], [106.0, 0.17804282903671265], [107.0, 0.2084294557571411], [108.0, 0.19000190496444702], [109.0, 0.18381184339523315], [110.0, 0.19564712047576904], [111.0, 0.1912691593170166], [112.0, 0.20230984687805176], [113.0, 0.19719606637954712], [114.0, 0.2106451392173767], [115.0, 0.18788576126098633], [116.0, 0.18935257196426392], [117.0, 0.16437900066375732], [118.0, 0.20557492971420288], [119.0, 0.1889445185661316], [120.0, 0.1862863302230835], [121.0, 0.189771831035614], [122.0, 0.18251633644104004], [123.0, 0.2309553027153015], [124.0, 0.2081955075263977], [125.0, 0.22428768873214722], [126.0, 0.20374292135238647], [127.0, 0.2045007348060608], [128.0, 0.21373504400253296], [129.0, 0.22864538431167603], [130.0, 0.17910093069076538], [131.0, 0.2131980061531067], [132.0, 0.1972869634628296], [133.0, 0.19675981998443604], [134.0, 0.18306559324264526], [135.0, 0.19793552160263062], [136.0, 0.22242587804794312], [137.0, 0.19457727670669556], [138.0, 0.18839681148529053], [139.0, 0.18971091508865356], [140.0, 0.1910896897315979], [141.0, 0.19684123992919922], [142.0, 0.23016464710235596], [143.0, 0.18208813667297363], [144.0, 0.19826048612594604], [145.0, 0.15608924627304077], [146.0, 0.17768090963363647], [147.0, 0.19563913345336914], [148.0, 0.17408621311187744], [149.0, 0.1924375295639038], [150.0, 0.18690329790115356], [151.0, 0.1832408308982849], [152.0, 0.17716193199157715], [153.0, 0.19332528114318848], [154.0, 0.19792437553405762], [155.0, 0.18093252182006836], [156.0, 0.22643882036209106], [157.0, 0.21827787160873413], [158.0, 0.18991214036941528], [159.0, 0.18084782361984253], [160.0, 0.20853841304779053], [161.0, 0.1807267665863037], [162.0, 0.19683575630187988], [163.0, 0.1985521912574768], [164.0, 0.2201603651046753], [165.0, 0.19532513618469238], [166.0, 0.20018601417541504], [167.0, 0.18240225315093994], [168.0, 0.20096898078918457], [169.0, 0.19189387559890747], [170.0, 0.19905102252960205], [171.0, 0.2117161750793457], [172.0, 0.21239584684371948], [173.0, 0.20798420906066895], [174.0, 0.21744304895401], [175.0, 0.2006995677947998], [176.0, 0.18275237083435059], [177.0, 0.19685310125350952], [178.0, 0.23601365089416504], [179.0, 0.23013103008270264], [180.0, 0.24454796314239502], [181.0, 0.23841267824172974], [182.0, 0.21070080995559692], [183.0, 0.2288377285003662], [184.0, 0.2158399224281311], [185.0, 0.2628270983695984], [186.0, 0.23487615585327148], [187.0, 0.22961491346359253], [188.0, 0.2111385464668274], [189.0, 0.27235209941864014], [190.0, 0.23795878887176514], [191.0, 0.2354525923728943], [192.0, 0.22600072622299194], [193.0, 0.24722439050674438], [194.0, 0.25750255584716797], [195.0, 0.25137877464294434], [196.0, 0.2593381404876709], [197.0, 0.2258574366569519], [198.0, 0.21332043409347534], [199.0, 0.23292452096939087], [200.0, 0.23581069707870483]]}]}, "vloss": {"padL": 52, "padT": 18, "plotW": 250, "plotH": 138, "xLo": 1.0, "xHi": 200.0, "yLo": 0.7018546429276467, "yHi": 0.8226775205880403, "format": "num", "series": [{"name": "\u4fa1\u5024\u640d\u5931\uff08GAE\u30bf\u30fc\u30b2\u30c3\u30c8\u3068\u306e\u8aa4\u5dee\uff09", "slot": 1, "points": [[1.0, 0.8109849840402603], [2.0, 0.7541454061865807], [3.0, 0.7501979637891054], [4.0, 0.7538102827966213], [5.0, 0.7726522404700518], [6.0, 0.764911999925971], [7.0, 0.734562961384654], [8.0, 0.7336672898381948], [9.0, 0.7238614242523909], [10.0, 0.7238106597214937], [11.0, 0.7290192600339651], [12.0, 0.7135471794754267], [13.0, 0.7326053977012634], [14.0, 0.7286871280521154], [15.0, 0.7184114251285791], [16.0, 0.7320970669388771], [17.0, 0.7247915752232075], [18.0, 0.733955467119813], [19.0, 0.7442873027175665], [20.0, 0.735549196600914], [21.0, 0.7522963155061007], [22.0, 0.7347040642052889], [23.0, 0.7451615072786808], [24.0, 0.7346719261258841], [25.0, 0.7520618978887796], [26.0, 0.7418701630085707], [27.0, 0.7417013011872768], [28.0, 0.7448232918977737], [29.0, 0.7518405206501484], [30.0, 0.7442706394940615], [31.0, 0.7447700146585703], [32.0, 0.7443148866295815], [33.0, 0.7394960299134254], [34.0, 0.7514233198016882], [35.0, 0.7457642778754234], [36.0, 0.7489398252218962], [37.0, 0.7427122257649899], [38.0, 0.7489622719585896], [39.0, 0.7609328050166368], [40.0, 0.7679307796061039], [41.0, 0.7649411503225565], [42.0, 0.7701134961098433], [43.0, 0.7810442931950092], [44.0, 0.7729061674326658], [45.0, 0.7871834486722946], [46.0, 0.7913756463676691], [47.0, 0.7786500435322523], [48.0, 0.760043466463685], [49.0, 0.7860958818346262], [50.0, 0.792801583185792], [51.0, 0.7908367346972227], [52.0, 0.7907687053084373], [53.0, 0.7908621318638325], [54.0, 0.776459937915206], [55.0, 0.7847486864775419], [56.0, 0.78947320766747], [57.0, 0.785404272377491], [58.0, 0.7903730534017086], [59.0, 0.7707612905651331], [60.0, 0.7743378225713968], [61.0, 0.7882044073194265], [62.0, 0.7949529439210892], [63.0, 0.8010244760662317], [64.0, 0.7813382856547832], [65.0, 0.7827849760651588], [66.0, 0.793170427903533], [67.0, 0.7837053164839745], [68.0, 0.7947450131177902], [69.0, 0.7941302601248026], [70.0, 0.7963926903903484], [71.0, 0.8005458656698465], [72.0, 0.7895918842405081], [73.0, 0.789373317733407], [74.0, 0.7913512997329235], [75.0, 0.7922449763864279], [76.0, 0.7878159321844578], [77.0, 0.7973074316978455], [78.0, 0.7998294774442911], [79.0, 0.7899568304419518], [80.0, 0.7945071458816528], [81.0, 0.7745920959860086], [82.0, 0.7972911968827248], [83.0, 0.789338106289506], [84.0, 0.7753439974039793], [85.0, 0.7799384836107492], [86.0, 0.7792330905795097], [87.0, 0.7867272105067968], [88.0, 0.7947253342717886], [89.0, 0.8013831693679094], [90.0, 0.7820686176419258], [91.0, 0.7865732870995998], [92.0, 0.7876882441341877], [93.0, 0.7913624234497547], [94.0, 0.7953918892890215], [95.0, 0.7905890047550201], [96.0, 0.7861804571002722], [97.0, 0.7807379718869925], [98.0, 0.7876714654266834], [99.0, 0.79611736536026], [100.0, 0.7910571377724409], [101.0, 0.7849664874374866], [102.0, 0.7779816929250956], [103.0, 0.7815981097519398], [104.0, 0.7786123622208834], [105.0, 0.7694940119981766], [106.0, 0.7772563062608242], [107.0, 0.7775949835777283], [108.0, 0.774876469746232], [109.0, 0.7763911914080381], [110.0, 0.7691439930349588], [111.0, 0.7702352274209261], [112.0, 0.7705229297280312], [113.0, 0.7696233913302422], [114.0, 0.7707093879580498], [115.0, 0.7712733820080757], [116.0, 0.7648334912955761], [117.0, 0.7770166732370853], [118.0, 0.7723256777971983], [119.0, 0.7726424727588892], [120.0, 0.7732764016836882], [121.0, 0.7673658821731806], [122.0, 0.7503838669508696], [123.0, 0.7713031657040119], [124.0, 0.7706167213618755], [125.0, 0.7646552436053753], [126.0, 0.768699161708355], [127.0, 0.7647384703159332], [128.0, 0.7531127724796534], [129.0, 0.7569866757839918], [130.0, 0.7538480199873447], [131.0, 0.7544381432235241], [132.0, 0.7357479017227888], [133.0, 0.7488253898918629], [134.0, 0.7679205238819122], [135.0, 0.7670455910265446], [136.0, 0.7598535921424627], [137.0, 0.7536129336804152], [138.0, 0.7667439430952072], [139.0, 0.7600883562117815], [140.0, 0.7716310098767281], [141.0, 0.7679870557039976], [142.0, 0.769389258697629], [143.0, 0.7759266011416912], [144.0, 0.7568141967058182], [145.0, 0.7796639893203974], [146.0, 0.7701370064169168], [147.0, 0.7809248063713312], [148.0, 0.7772623039782047], [149.0, 0.7808683756738901], [150.0, 0.764929760247469], [151.0, 0.7783728744834661], [152.0, 0.771941538900137], [153.0, 0.7753779701888561], [154.0, 0.7625979743897915], [155.0, 0.7732965145260096], [156.0, 0.7659901902079582], [157.0, 0.7608539294451475], [158.0, 0.7704161256551743], [159.0, 0.763951538130641], [160.0, 0.765121279284358], [161.0, 0.754176277667284], [162.0, 0.7632547877728939], [163.0, 0.7613640986382961], [164.0, 0.761162880808115], [165.0, 0.7629670780152082], [166.0, 0.763931630179286], [167.0, 0.7668989356607199], [168.0, 0.7640063017606735], [169.0, 0.7577209230512381], [170.0, 0.7688753716647625], [171.0, 0.7548465244472027], [172.0, 0.7630130276083946], [173.0, 0.76283273473382], [174.0, 0.7627097684890032], [175.0, 0.7419376596808434], [176.0, 0.7372556254267693], [177.0, 0.7509782370179892], [178.0, 0.7395661734044552], [179.0, 0.7419361770153046], [180.0, 0.7368479073047638], [181.0, 0.7435690797865391], [182.0, 0.7321139853447676], [183.0, 0.7422298677265644], [184.0, 0.719207476824522], [185.0, 0.7381120286881924], [186.0, 0.7331723049283028], [187.0, 0.7272954974323511], [188.0, 0.7376143634319305], [189.0, 0.7337973471730947], [190.0, 0.7431589998304844], [191.0, 0.7281179130077362], [192.0, 0.7400657366961241], [193.0, 0.7416223343461752], [194.0, 0.7278823461383581], [195.0, 0.730862358585], [196.0, 0.7192394845187664], [197.0, 0.7376483082771301], [198.0, 0.741247121244669], [199.0, 0.7201842609792948], [200.0, 0.7321874033659697]]}]}, "blackwin": {"padL": 52, "padT": 18, "plotW": 250, "plotH": 138, "xLo": 1.0, "xHi": 200.0, "yLo": 0.0, "yHi": 1.0, "format": "pct", "series": [{"name": "\u81ea\u5df1\u5bfe\u6226\u3067\u306e\u9ed2\u756a\u52dd\u7387", "slot": 1, "points": [[1.0, 0.5], [2.0, 0.5625], [3.0, 0.5625], [4.0, 0.4375], [5.0, 0.4791666666666667], [6.0, 0.625], [7.0, 0.5416666666666666], [8.0, 0.5], [9.0, 0.3541666666666667], [10.0, 0.375], [11.0, 0.5], [12.0, 0.375], [13.0, 0.4375], [14.0, 0.5833333333333334], [15.0, 0.375], [16.0, 0.4375], [17.0, 0.4791666666666667], [18.0, 0.3333333333333333], [19.0, 0.5], [20.0, 0.4791666666666667], [21.0, 0.4166666666666667], [22.0, 0.4375], [23.0, 0.5], [24.0, 0.5833333333333334], [25.0, 0.4791666666666667], [26.0, 0.4166666666666667], [27.0, 0.4166666666666667], [28.0, 0.375], [29.0, 0.5625], [30.0, 0.4166666666666667], [31.0, 0.5625], [32.0, 0.5], [33.0, 0.375], [34.0, 0.375], [35.0, 0.3958333333333333], [36.0, 0.4791666666666667], [37.0, 0.3958333333333333], [38.0, 0.4791666666666667], [39.0, 0.4166666666666667], [40.0, 0.3125], [41.0, 0.6041666666666666], [42.0, 0.375], [43.0, 0.4375], [44.0, 0.4166666666666667], [45.0, 0.3958333333333333], [46.0, 0.3333333333333333], [47.0, 0.4583333333333333], [48.0, 0.5208333333333334], [49.0, 0.4166666666666667], [50.0, 0.4375], [51.0, 0.5416666666666666], [52.0, 0.5625], [53.0, 0.5], [54.0, 0.4583333333333333], [55.0, 0.5208333333333334], [56.0, 0.2916666666666667], [57.0, 0.5416666666666666], [58.0, 0.3333333333333333], [59.0, 0.4583333333333333], [60.0, 0.5625], [61.0, 0.4166666666666667], [62.0, 0.4166666666666667], [63.0, 0.4166666666666667], [64.0, 0.375], [65.0, 0.3333333333333333], [66.0, 0.5], [67.0, 0.5416666666666666], [68.0, 0.375], [69.0, 0.4166666666666667], [70.0, 0.5208333333333334], [71.0, 0.4583333333333333], [72.0, 0.4166666666666667], [73.0, 0.4791666666666667], [74.0, 0.4166666666666667], [75.0, 0.4166666666666667], [76.0, 0.375], [77.0, 0.4583333333333333], [78.0, 0.3541666666666667], [79.0, 0.4166666666666667], [80.0, 0.3958333333333333], [81.0, 0.375], [82.0, 0.4166666666666667], [83.0, 0.375], [84.0, 0.5208333333333334], [85.0, 0.5], [86.0, 0.3958333333333333], [87.0, 0.5208333333333334], [88.0, 0.4791666666666667], [89.0, 0.3541666666666667], [90.0, 0.4791666666666667], [91.0, 0.5833333333333334], [92.0, 0.5], [93.0, 0.4791666666666667], [94.0, 0.3958333333333333], [95.0, 0.4583333333333333], [96.0, 0.4166666666666667], [97.0, 0.375], [98.0, 0.4375], [99.0, 0.3125], [100.0, 0.4166666666666667], [101.0, 0.5208333333333334], [102.0, 0.5416666666666666], [103.0, 0.4791666666666667], [104.0, 0.4583333333333333], [105.0, 0.4166666666666667], [106.0, 0.375], [107.0, 0.5625], [108.0, 0.3541666666666667], [109.0, 0.4583333333333333], [110.0, 0.3958333333333333], [111.0, 0.4791666666666667], [112.0, 0.4375], [113.0, 0.3541666666666667], [114.0, 0.5625], [115.0, 0.4791666666666667], [116.0, 0.4166666666666667], [117.0, 0.4791666666666667], [118.0, 0.4166666666666667], [119.0, 0.5208333333333334], [120.0, 0.4791666666666667], [121.0, 0.3125], [122.0, 0.3958333333333333], [123.0, 0.5208333333333334], [124.0, 0.6458333333333334], [125.0, 0.3958333333333333], [126.0, 0.4791666666666667], [127.0, 0.4583333333333333], [128.0, 0.3541666666666667], [129.0, 0.5208333333333334], [130.0, 0.3333333333333333], [131.0, 0.5416666666666666], [132.0, 0.4166666666666667], [133.0, 0.4791666666666667], [134.0, 0.4791666666666667], [135.0, 0.5833333333333334], [136.0, 0.4583333333333333], [137.0, 0.5416666666666666], [138.0, 0.4583333333333333], [139.0, 0.4791666666666667], [140.0, 0.4166666666666667], [141.0, 0.3333333333333333], [142.0, 0.4375], [143.0, 0.375], [144.0, 0.4583333333333333], [145.0, 0.3541666666666667], [146.0, 0.4791666666666667], [147.0, 0.4375], [148.0, 0.4375], [149.0, 0.5208333333333334], [150.0, 0.5], [151.0, 0.3958333333333333], [152.0, 0.3958333333333333], [153.0, 0.5], [154.0, 0.375], [155.0, 0.4583333333333333], [156.0, 0.4791666666666667], [157.0, 0.4583333333333333], [158.0, 0.4583333333333333], [159.0, 0.4166666666666667], [160.0, 0.4583333333333333], [161.0, 0.4166666666666667], [162.0, 0.5416666666666666], [163.0, 0.4791666666666667], [164.0, 0.4791666666666667], [165.0, 0.375], [166.0, 0.4375], [167.0, 0.5833333333333334], [168.0, 0.4583333333333333], [169.0, 0.4583333333333333], [170.0, 0.3125], [171.0, 0.5625], [172.0, 0.4375], [173.0, 0.3958333333333333], [174.0, 0.4583333333333333], [175.0, 0.5625], [176.0, 0.5208333333333334], [177.0, 0.4375], [178.0, 0.4166666666666667], [179.0, 0.4166666666666667], [180.0, 0.5625], [181.0, 0.3958333333333333], [182.0, 0.4375], [183.0, 0.5625], [184.0, 0.4375], [185.0, 0.5208333333333334], [186.0, 0.375], [187.0, 0.4375], [188.0, 0.5416666666666666], [189.0, 0.4791666666666667], [190.0, 0.4166666666666667], [191.0, 0.4583333333333333], [192.0, 0.3958333333333333], [193.0, 0.375], [194.0, 0.5625], [195.0, 0.4166666666666667], [196.0, 0.5208333333333334], [197.0, 0.5625], [198.0, 0.6041666666666666], [199.0, 0.3958333333333333], [200.0, 0.4375]]}]}};
+const tooltip = document.getElementById('tooltip');
+
+// 凡例(2系列以上なので必須)
+const wins = HOVER.wins;
+if (wins) {
+  document.getElementById('legend').innerHTML = wins.series
+    .map(s => `<span><i class="swatch" style="background:var(--series-${s.slot})"></i>${s.name}</span>`)
+    .join('');
+}
+
+const fmt = (v, f) => f === 'pct' ? (v * 100).toFixed(0) + '%' : (Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(3));
+
+for (const [id, spec] of Object.entries(HOVER)) {
+  const svg = document.getElementById(id);
+  if (!svg) continue;
+  const hit = svg.querySelector('.hit');
+  const cross = document.getElementById(id + '-cross');
+  const dots = document.getElementById(id + '-dots');
+  const toX = (x) => spec.padL + (x - spec.xLo) / (spec.xHi - spec.xLo) * spec.plotW;
+  const toY = (y) => spec.padT + (1 - (y - spec.yLo) / (spec.yHi - spec.yLo)) * spec.plotH;
+
+  hit.addEventListener('pointermove', (e) => {
+    const rect = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    const xUser = (e.clientX - rect.left) / rect.width * vb.width;
+    const xValue = spec.xLo + (xUser - spec.padL) / spec.plotW * (spec.xHi - spec.xLo);
+
+    let rows = '', anchor = null;
+    let marks = '';
+    for (const s of spec.series) {
+      if (!s.points.length) continue;
+      let best = s.points[0];
+      for (const p of s.points) if (Math.abs(p[0] - xValue) < Math.abs(best[0] - xValue)) best = p;
+      anchor = anchor ?? best;
+      rows += `<div class="row"><i class="swatch" style="background:var(--series-${s.slot})"></i>`
+           +  `${s.name}<b class="val">${fmt(best[1], spec.format)}</b></div>`;
+      marks += `<circle cx="${toX(best[0]).toFixed(1)}" cy="${toY(best[1]).toFixed(1)}" r="4.5" `
+            +  `fill="var(--series-${s.slot})" stroke="var(--surface-2)" stroke-width="2"/>`;
+    }
+    if (!anchor) return;
+    cross.setAttribute('x1', toX(anchor[0])); cross.setAttribute('x2', toX(anchor[0]));
+    cross.classList.add('on');
+    dots.innerHTML = marks;
+    tooltip.innerHTML = `<b>iteration ${anchor[0]}</b>${rows}`;
+    tooltip.style.display = 'block';
+    tooltip.style.left = Math.min(e.clientX + 14, window.innerWidth - tooltip.offsetWidth - 8) + 'px';
+    tooltip.style.top = (e.clientY + 14) + 'px';
+  });
+  hit.addEventListener('pointerleave', () => {
+    cross.classList.remove('on');
+    dots.innerHTML = '';
+    tooltip.style.display = 'none';
+  });
+}
+</script>
+</body>
+</html>
