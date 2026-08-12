@@ -1,0 +1,17 @@
+{
+  "ab4": 712.8,
+  "ab6": 863.0,
+  "exp001-ppo": 288.5,
+  "exp002-ppo": 227.2,
+  "exp005-mcts32": 577.6,
+  "exp008-mcts128": 954.4,
+  "exp008-mcts32": 748.1,
+  "exp008-mcts64": 859.8,
+  "exp008-mcts8": 606.3,
+  "exp008-policy": 531.9,
+  "greedy": 72.5,
+  "minimax2": 336.1,
+  "minimax4": 460.5,
+  "positional": 246.1,
+  "random": 0.0
+}

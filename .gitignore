@@ -2,3 +2,6 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .ipynb_checkpoints/
+
+# 人間の対局記録（各自のローカルの成績なので共有しない場合はコメントを外す）
+# tools/records/
